@@ -24,13 +24,32 @@ interface SchoolItem {
   created_at: string;
 }
 
+interface RecentUserItem {
+  id: number;
+  username: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  date_joined?: string | null;
+  is_active?: boolean;
+  is_superuser?: boolean;
+  profile?: {
+    role?: string;
+    school_name?: string | null;
+    learning_band?: string | null;
+    points?: number;
+  } | null;
+}
+
 export default function SuperAdminPage() {
   const router = useRouter();
   const { token } = useAuth();
-  const [data, setData] = useState<{ metrics?: Record<string, number>; schools?: SchoolItem[] } | null>(null);
+  const [data, setData] = useState<{ metrics?: Record<string, number>; schools?: SchoolItem[]; recent_users?: RecentUserItem[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [userSearchTerm, setUserSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
   const [approvingId, setApprovingId] = useState<number | null>(null);
   const [deletingSchool, setDeletingSchool] = useState<SchoolItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -136,6 +155,42 @@ export default function SuperAdminPage() {
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
     s.code.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const filteredUsers = (data?.recent_users || []).filter((u: RecentUserItem) => {
+    const role = u.profile?.role || (u.is_superuser ? 'super_admin' : 'student');
+    if (roleFilter !== 'all' && role !== roleFilter) return false;
+    const q = userSearchTerm.trim().toLowerCase();
+    if (!q) return true;
+    const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim().toLowerCase();
+    return (
+      u.username.toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      fullName.includes(q) ||
+      (u.profile?.school_name || '').toLowerCase().includes(q)
+    );
+  });
+
+  const formatJoinedDate = (iso?: string | null) => {
+    if (!iso) return 'N/A';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'N/A';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const getRoleBadge = (role?: string) => {
+    switch (role) {
+      case 'parent':
+        return { label: 'Parent', cls: 'bg-indigo-950/80 text-indigo-300 border-indigo-500/30' };
+      case 'teacher':
+        return { label: 'Teacher', cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-500/30' };
+      case 'school_admin':
+        return { label: 'School Admin', cls: 'bg-purple-950/80 text-purple-300 border-purple-500/30' };
+      case 'super_admin':
+        return { label: 'Super Admin', cls: 'bg-amber-950/80 text-amber-300 border-amber-500/30' };
+      default:
+        return { label: 'Student', cls: 'bg-pink-950/80 text-pink-300 border-pink-500/30' };
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
@@ -352,6 +407,108 @@ export default function SuperAdminPage() {
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-500 italic">
                       No schools registered yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Newly Registered Users */}
+        <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-extrabold text-xl text-white flex items-center gap-2">
+                <Users className="w-5 h-5 text-indigo-400" /> Newly Registered Users
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-500/30">
+                  {filteredUsers.length}
+                </span>
+              </h3>
+              <p className="text-xs text-slate-400">Latest 50 accounts registered across parents, students, teachers, and school admins</p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'parent', label: 'Parents' },
+                  { id: 'student', label: 'Students' },
+                  { id: 'teacher', label: 'Teachers' },
+                  { id: 'school_admin', label: 'School Admins' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setRoleFilter(tab.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      roleFilter === tab.id
+                        ? 'bg-indigo-600 text-white border-indigo-500 shadow-md'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                <input
+                  type="text"
+                  placeholder="Search name, email, username..."
+                  value={userSearchTerm}
+                  onChange={(e) => setUserSearchTerm(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 uppercase font-black tracking-wider">
+                  <th className="py-3 px-4">User</th>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-4">Role</th>
+                  <th className="py-3 px-4">School / Band</th>
+                  <th className="py-3 px-4 text-right">Registered</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {filteredUsers.length > 0 ? (
+                  filteredUsers.map((u: RecentUserItem) => {
+                    const role = u.profile?.role || (u.is_superuser ? 'super_admin' : 'student');
+                    const badge = getRoleBadge(role);
+                    const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+                    return (
+                      <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-slate-200 text-sm">{fullName || u.username}</div>
+                          <div className="text-[11px] text-slate-400 font-mono">@{u.username}</div>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-300">
+                          {u.email || <span className="text-slate-500 italic">No email</span>}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11px] font-bold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-300">
+                          {u.profile?.school_name || u.profile?.learning_band || <span className="text-slate-500">—</span>}
+                        </td>
+                        <td className="py-3.5 px-4 text-right text-slate-400 font-medium">
+                          {formatJoinedDate(u.date_joined)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-500 italic">
+                      No matching registered users found.
                     </td>
                   </tr>
                 )}

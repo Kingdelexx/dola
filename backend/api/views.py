@@ -2109,7 +2109,27 @@ class SuperAdminDashboardView(APIView):
         total_points = UserProfile.objects.aggregate(Sum('points'))['points__sum'] or 0
 
         schools = School.objects.all().order_by('-created_at')[:20]
-        recent_users = User.objects.all().order_by('-date_joined')[:10]
+        recent_users = User.objects.select_related('profile', 'profile__school').order_by('-date_joined')[:50]
+
+        serialized_recent_users = []
+        for u in recent_users:
+            u_profile = getattr(u, 'profile', None)
+            serialized_recent_users.append({
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "first_name": u.first_name,
+                "last_name": u.last_name,
+                "date_joined": u.date_joined.isoformat() if u.date_joined else None,
+                "is_active": u.is_active,
+                "is_superuser": u.is_superuser,
+                "profile": {
+                    "role": u_profile.role if u_profile else ("super_admin" if u.is_superuser else "student"),
+                    "school_name": u_profile.school.name if (u_profile and u_profile.school) else None,
+                    "learning_band": u_profile.learning_band if u_profile else None,
+                    "points": u_profile.points if u_profile else 0,
+                },
+            })
 
         return Response({
             "metrics": {
@@ -2120,7 +2140,7 @@ class SuperAdminDashboardView(APIView):
                 "total_points": total_points,
             },
             "schools": SchoolSerializer(schools, many=True).data,
-            "recent_users": UserSerializer(recent_users, many=True).data
+            "recent_users": serialized_recent_users,
         })
 
 class SchoolDashboardView(APIView):
