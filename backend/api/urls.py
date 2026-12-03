@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import (
     RegisterView, LoginView, UserDataView, AdminDashboardStatsView,
+    PasswordResetRequestView, PasswordResetVerifyView, PasswordResetConfirmView,
     FamilyProfilesView, ChildPinLoginView,
     ParentChildrenListView, ParentChildDetailView, SwitchToChildView,
     UpdateProgressView, BadgesListView, SubmitFeedbackView, ChatView,
@@ -45,6 +46,9 @@ from .parent_admin_subscription_views import (
 urlpatterns = [
     path('auth/register/', RegisterView.as_view(), name='register'),
     path('auth/login/', LoginView.as_view(), name='login'),
+    path('auth/password-reset/', PasswordResetRequestView.as_view(), name='password_reset_request'),
+    path('auth/password-reset/verify/', PasswordResetVerifyView.as_view(), name='password_reset_verify'),
+    path('auth/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('auth/family-profiles/', FamilyProfilesView.as_view(), name='family_profiles'),
     path('auth/child-pin-login/', ChildPinLoginView.as_view(), name='child_pin_login'),
     path('auth/google/', GoogleAuthView.as_view(), name='google_auth'),

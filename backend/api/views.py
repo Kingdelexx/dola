@@ -40,6 +40,141 @@ class LoginView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _get_user_from_reset_token(uid, token):
+    """Decode uid and verify password reset token; returns User or None."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+
+    if not uid or not token:
+        return None
+    try:
+        user_id = force_str(urlsafe_base64_decode(uid))
+        user = User.objects.filter(pk=user_id, is_active=True).first()
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+    if user and default_token_generator.check_token(user, token):
+        return user
+    return None
+
+
+class PasswordResetRequestView(APIView):
+    """
+    Accepts an email address and sends a password reset link if a matching active account exists.
+    Always returns 200 OK for valid email format to prevent account enumeration.
+    Route: POST /api/auth/password-reset/
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        import os
+        from django.conf import settings
+        from django.contrib.auth.tokens import default_token_generator
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+        from .emails import send_password_reset_email
+
+        email = (request.data.get('email') or '').strip().lower()
+        if not email:
+            return Response({"error": "Please enter your email address."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            validate_email(email)
+        except ValidationError:
+            return Response({"error": "Please enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST)
+
+        users = User.objects.filter(email__iexact=email, is_active=True)
+        user = users.exclude(profile__role='student').first() or users.first()
+
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+
+            frontend_url = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
+            if not frontend_url:
+                origin = request.META.get("HTTP_ORIGIN", "")
+                if origin.startswith(("http://", "https://")):
+                    frontend_url = origin.rstrip("/")
+                elif settings.DEBUG:
+                    frontend_url = "http://localhost:3000"
+                else:
+                    frontend_url = "https://dolacode.com.ng"
+
+            reset_url = f"{frontend_url}/reset-password?uid={uid}&token={token}"
+            send_password_reset_email(user, reset_url)
+
+        return Response(
+            {"message": "If an account with that email exists, we have sent a password reset link."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetVerifyView(APIView):
+    """
+    Verifies whether a password reset uid + token pair is valid.
+    Route: POST /api/auth/password-reset/verify/
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        uid = (request.data.get('uid') or '').strip()
+        token = (request.data.get('token') or '').strip()
+        user = _get_user_from_reset_token(uid, token)
+        if not user:
+            return Response(
+                {"valid": False, "error": "This password reset link is invalid or has expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({"valid": True, "username": user.username}, status=status.HTTP_200_OK)
+
+
+class PasswordResetConfirmView(APIView):
+    """
+    Completes a password reset given a valid uid, token, and new_password.
+    Route: POST /api/auth/password-reset/confirm/
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        uid = (request.data.get('uid') or '').strip()
+        token = (request.data.get('token') or '').strip()
+        new_password = request.data.get('new_password') or ''
+        confirm_password = request.data.get('confirm_password')
+
+        if not new_password:
+            return Response({"error": "Please enter a new password."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if confirm_password is not None and new_password != confirm_password:
+            return Response({"error": "Passwords do not match."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = _get_user_from_reset_token(uid, token)
+        if not user:
+            return Response(
+                {"error": "This password reset link is invalid or has expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(new_password, user=user)
+        except ValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(new_password)
+        user.save()
+        Token.objects.filter(user=user).delete()
+
+        return Response(
+            {"message": "Your password has been reset successfully. You can now sign in with your new password."},
+            status=status.HTTP_200_OK,
+        )
+
+
 class FamilyProfilesView(APIView):
     """
     Given a parent email, discovers all family member profiles (parent + children)

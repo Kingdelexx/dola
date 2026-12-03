@@ -95,7 +95,7 @@ export default function AppPlayground() {
 
   // UI Modes
   const [mode, setMode] = useState<'design' | 'preview'>('design');
-  const [activeTab, setActiveTab] = useState<'canvas' | 'code' | 'inspector'>('canvas');
+  const [activeTab, setActiveTab] = useState<'components' | 'code' | 'inspector'>('code');
   const [consoleLogs, setConsoleLogs] = useState<{ id: string; msg: string; time: string; type: 'log' | 'error' | 'success' }[]>([]);
 
   // Simulation Runtime State
@@ -1113,6 +1113,18 @@ onEvent("btnAdd10Pages", "click", () => {
           <div className="h-11 bg-slate-950 border-b border-slate-800 px-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-1">
               <button
+                onClick={() => setActiveTab('components')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                  activeTab === 'components'
+                    ? 'bg-sky-500 text-slate-950 font-black shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Layers size={14} />
+                <span>Components</span>
+              </button>
+
+              <button
                 onClick={() => setActiveTab('code')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTab === 'code'
@@ -1133,7 +1145,7 @@ onEvent("btnAdd10Pages", "click", () => {
                 }`}
               >
                 <Sliders size={14} />
-                <span>Component Inspector</span>
+                <span>Inspector</span>
               </button>
             </div>
 
@@ -1153,7 +1165,150 @@ onEvent("btnAdd10Pages", "click", () => {
 
           {/* Workbench Content */}
           <div className="flex-1 flex flex-col overflow-hidden relative">
-            {activeTab === 'code' ? (
+            {activeTab === 'components' ? (
+              /* COMPONENTS PALETTE TAB */
+              <div className="h-full p-4 overflow-y-auto space-y-5">
+                <div>
+                  <div className="text-[11px] font-black uppercase tracking-wider text-sky-400 mb-2.5 flex items-center gap-1.5">
+                    <Plus size={13} />
+                    <span>Add Components to {currentScreen.name}</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      onClick={() => {
+                        if (mode !== 'design') setMode('design');
+                        handleAddElement('label', { text: 'My App Title', fontSize: 20, fontWeight: 'bold', color: '#facc15' });
+                      }}
+                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-amber-400/60 text-left transition-all active:scale-95 group"
+                    >
+                      <div className="flex items-center gap-2 text-amber-400 font-black text-xs mb-1">
+                        <Type size={14} />
+                        <span>Heading</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">Big bold screen title</p>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (mode !== 'design') setMode('design');
+                        handleAddElement('label', { text: 'Tap a button below!', fontSize: 14, fontWeight: 'normal', color: '#cbd5e1' });
+                      }}
+                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-sky-400/60 text-left transition-all active:scale-95"
+                    >
+                      <div className="flex items-center gap-2 text-sky-400 font-black text-xs mb-1">
+                        <Type size={14} />
+                        <span>Text Label</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">Short message or score</p>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (mode !== 'design') setMode('design');
+                        handleAddElement('button', { text: 'Tap Me!', backgroundColor: '#10b981', color: '#ffffff' });
+                      }}
+                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-emerald-400/60 text-left transition-all active:scale-95"
+                    >
+                      <div className="flex items-center gap-2 text-emerald-400 font-black text-xs mb-1">
+                        <MousePointerClick size={14} />
+                        <span>Primary Button</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">Triggers an action</p>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (mode !== 'design') setMode('design');
+                        handleAddElement('button', { text: 'Next Screen', backgroundColor: '#3b82f6', color: '#ffffff' });
+                      }}
+                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-blue-400/60 text-left transition-all active:scale-95"
+                    >
+                      <div className="flex items-center gap-2 text-blue-400 font-black text-xs mb-1">
+                        <ArrowRight size={14} />
+                        <span>Nav Button</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">Styled action button</p>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (mode !== 'design') setMode('design');
+                        handleAddElement('image', { src: '/assets/stickers/happy-robot.svg', width: 90, height: 90 });
+                      }}
+                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-pink-400/60 text-left transition-all active:scale-95"
+                    >
+                      <div className="flex items-center gap-2 text-pink-400 font-black text-xs mb-1">
+                        <ImageIcon size={14} />
+                        <span>Picture</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">Mascot or sticker</p>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        if (mode !== 'design') setMode('design');
+                        handleAddElement('input', { hint: 'Type here...' });
+                      }}
+                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-purple-400/60 text-left transition-all active:scale-95"
+                    >
+                      <div className="flex items-center gap-2 text-purple-400 font-black text-xs mb-1">
+                        <Edit3 size={14} />
+                        <span>Text Input</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">User typing box</p>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Current Screen Elements List */}
+                <div className="pt-2 border-t border-slate-800">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                    On This Screen ({currentScreen.elements.length})
+                  </div>
+                  {currentScreen.elements.length === 0 ? (
+                    <p className="text-xs text-slate-500">No components yet. Tap any item above to add one.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {currentScreen.elements.map((el) => (
+                        <div
+                          key={el.id}
+                          onClick={() => {
+                            setSelectedElementId(el.id);
+                            setActiveTab('inspector');
+                          }}
+                          className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                            selectedElementId === el.id
+                              ? 'bg-slate-800 border-amber-400/60 text-white'
+                              : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800/60'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">
+                              {el.text || el.hint || el.name || el.type}
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-500">
+                              {el.type} · #{el.id}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteElement(el.id);
+                            }}
+                            className="p-1 text-slate-500 hover:text-rose-400 rounded"
+                            title="Delete"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : activeTab === 'code' ? (
               <div className="h-full flex flex-col">
                 <div className="flex-1 overflow-hidden">
                   <MonacoEditor

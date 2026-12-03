@@ -77,6 +77,49 @@ export default class Engine {
       // We make it slightly forgiving by multiplying by 0.8
       return dist < ((sprite.size + target.size) / 2) * 0.8;
   }
+
+  isTouchingEdge(spriteId) {
+      const sprite = this.sprites.find(s => s.id === spriteId) || this.sprites[0];
+      if (!sprite) return false;
+      const half = (sprite.size || 60) / 2;
+      return (
+          sprite.x + half >= 240 ||
+          sprite.x - half <= -240 ||
+          sprite.y + half >= 180 ||
+          sprite.y - half <= -180
+      );
+  }
+
+  bounceOffEdge(spriteId) {
+      const sprite = this.sprites.find(s => s.id === spriteId) || this.sprites[0];
+      if (!sprite) return;
+      const half = (sprite.size || 60) / 2;
+      let bouncedX = false;
+      let bouncedY = false;
+
+      if (sprite.x + half >= 240) {
+          sprite.x = 240 - half;
+          bouncedX = true;
+      } else if (sprite.x - half <= -240) {
+          sprite.x = -240 + half;
+          bouncedX = true;
+      }
+
+      if (sprite.y + half >= 180) {
+          sprite.y = 180 - half;
+          bouncedY = true;
+      } else if (sprite.y - half <= -180) {
+          sprite.y = -180 + half;
+          bouncedY = true;
+      }
+
+      if (bouncedX) {
+          sprite.direction = (360 - sprite.direction) % 360;
+      }
+      if (bouncedY) {
+          sprite.direction = (180 - sprite.direction + 360) % 360;
+      }
+  }
   
   isTouchingColor(spriteId, hexColor) {
       const sprite = this.sprites.find(s => s.id === spriteId);

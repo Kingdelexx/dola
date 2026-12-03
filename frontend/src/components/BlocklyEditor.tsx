@@ -653,6 +653,132 @@ asyncio.ensure_future(${funcName}())
       return [`js.window.isTouching(__SPRITE_ID__, '${target}')`, generator.ORDER_NONE];
     };
   }
+
+  if (!Blockly.Blocks['sensing_touching_edge']) {
+    Blockly.Blocks['sensing_touching_edge'] = {
+      init: function() {
+        this.appendDummyInput().appendField("touching edge?");
+        this.setOutput(true, "Boolean");
+        this.setColour('#FFD500');
+      }
+    };
+    pythonGenerator.forBlock['sensing_touching_edge'] = function(block: any, generator: any) {
+      return [`js.window.isTouchingEdge(__SPRITE_ID__)`, generator.ORDER_NONE];
+    };
+  }
+
+  if (!Blockly.Blocks['motion_bounce_edge']) {
+    Blockly.Blocks['motion_bounce_edge'] = {
+      init: function() {
+        this.appendDummyInput().appendField("if on edge, bounce");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#5CB1D6');
+      }
+    };
+    pythonGenerator.forBlock['motion_bounce_edge'] = function() {
+      return `import js\njs.window.bounceOffEdge(__SPRITE_ID__)\n`;
+    };
+  }
+
+  if (!Blockly.Blocks['game_change_score']) {
+    Blockly.Blocks['game_change_score'] = {
+      init: function() {
+        this.appendDummyInput().appendField("change score by");
+        this.appendValueInput("DELTA").setCheck("Number");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#10B981');
+      }
+    };
+    pythonGenerator.forBlock['game_change_score'] = function(block: any, generator: any) {
+      const delta = generator.valueToCode(block, 'DELTA', generator.ORDER_NONE) || '1';
+      return `import js\njs.window.gameAddScore(${delta})\n`;
+    };
+  }
+
+  if (!Blockly.Blocks['game_set_score']) {
+    Blockly.Blocks['game_set_score'] = {
+      init: function() {
+        this.appendDummyInput().appendField("set score to");
+        this.appendValueInput("VALUE").setCheck("Number");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#10B981');
+      }
+    };
+    pythonGenerator.forBlock['game_set_score'] = function(block: any, generator: any) {
+      const val = generator.valueToCode(block, 'VALUE', generator.ORDER_NONE) || '0';
+      return `import js\njs.window.gameSetScore(${val})\n`;
+    };
+  }
+
+  if (!Blockly.Blocks['game_get_score']) {
+    Blockly.Blocks['game_get_score'] = {
+      init: function() {
+        this.appendDummyInput().appendField("score");
+        this.setOutput(true, "Number");
+        this.setColour('#10B981');
+      }
+    };
+    pythonGenerator.forBlock['game_get_score'] = function(block: any, generator: any) {
+      return [`js.window.gameGetScore()`, generator.ORDER_NONE];
+    };
+  }
+
+  if (!Blockly.Blocks['game_lose_life']) {
+    Blockly.Blocks['game_lose_life'] = {
+      init: function() {
+        this.appendDummyInput().appendField("lose");
+        this.appendValueInput("LIVES").setCheck("Number");
+        this.appendDummyInput().appendField("life");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#10B981');
+      }
+    };
+    pythonGenerator.forBlock['game_lose_life'] = function(block: any, generator: any) {
+      const lives = generator.valueToCode(block, 'LIVES', generator.ORDER_NONE) || '1';
+      return `import js\njs.window.gameLoseLife(${lives})\n`;
+    };
+  }
+
+  if (!Blockly.Blocks['game_over']) {
+    Blockly.Blocks['game_over'] = {
+      init: function() {
+        this.appendDummyInput()
+            .appendField("game over")
+            .appendField(new Blockly.FieldTextInput("You Win!"), "MESSAGE");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#10B981');
+      }
+    };
+    pythonGenerator.forBlock['game_over'] = function(block: any) {
+      const msg = (block.getFieldValue('MESSAGE') || 'Game Over!').replace(/'/g, "\\'");
+      return `import js\njs.window.gameTriggerOver('${msg}')\n`;
+    };
+  }
+
+  if (!Blockly.Blocks['game_play_sound']) {
+    Blockly.Blocks['game_play_sound'] = {
+      init: function() {
+        this.appendDummyInput()
+            .appendField("play sound")
+            .appendField(new Blockly.FieldDropdown([["Pop","pop"], ["Launch","launch"], ["Win Fanfare","fanfare"], ["Boing","boing"]]), "SOUND");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#10B981');
+      }
+    };
+    pythonGenerator.forBlock['game_play_sound'] = function(block: any) {
+      const sound = block.getFieldValue('SOUND') || 'pop';
+      return `import js\njs.window.gamePlaySound('${sound}')\n`;
+    };
+  }
 }
 
 // Define Custom Theme for standard blocks
@@ -722,6 +848,7 @@ export default function BlocklyEditor({
         if (hasBlock('motion_set_x_to')) xml += `<block type="motion_set_x_to"><value name="X"><shadow type="math_number"><field name="NUM">0</field></shadow></value></block>`;
         if (hasBlock('motion_change_y_by')) xml += `<block type="motion_change_y_by"><value name="DY"><shadow type="math_number"><field name="NUM">10</field></shadow></value></block>`;
         if (hasBlock('motion_set_y_to')) xml += `<block type="motion_set_y_to"><value name="Y"><shadow type="math_number"><field name="NUM">0</field></shadow></value></block>`;
+        if (hasBlock('motion_bounce_edge')) xml += `<block type="motion_bounce_edge"></block>`;
         xml += `</category>`;
     }
 
@@ -785,11 +912,24 @@ export default function BlocklyEditor({
     }
 
     // Sensing Category
-    if (hasBlock('sensing_touching') || hasBlock('sensing_key_pressed') || hasBlock('sensing_touching_color')) {
+    if (hasBlock('sensing_touching') || hasBlock('sensing_key_pressed') || hasBlock('sensing_touching_color') || hasBlock('sensing_touching_edge')) {
         xml += `<category name="Sensing" colour="#FFD500">`;
         if (hasBlock('sensing_touching')) xml += `<block type="sensing_touching"></block>`;
+        if (hasBlock('sensing_touching_edge')) xml += `<block type="sensing_touching_edge"></block>`;
         if (hasBlock('sensing_key_pressed')) xml += `<block type="sensing_key_pressed"></block>`;
         if (hasBlock('sensing_touching_color')) xml += `<block type="sensing_touching_color"></block>`;
+        xml += `</category>`;
+    }
+
+    // Game Category
+    if (hasBlock('game_change_score') || hasBlock('game_set_score') || hasBlock('game_get_score') || hasBlock('game_lose_life') || hasBlock('game_over') || hasBlock('game_play_sound')) {
+        xml += `<category name="Game" colour="#10B981">`;
+        if (hasBlock('game_change_score')) xml += `<block type="game_change_score"><value name="DELTA"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block>`;
+        if (hasBlock('game_set_score')) xml += `<block type="game_set_score"><value name="VALUE"><shadow type="math_number"><field name="NUM">0</field></shadow></value></block>`;
+        if (hasBlock('game_get_score')) xml += `<block type="game_get_score"></block>`;
+        if (hasBlock('game_lose_life')) xml += `<block type="game_lose_life"><value name="LIVES"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block>`;
+        if (hasBlock('game_play_sound')) xml += `<block type="game_play_sound"></block>`;
+        if (hasBlock('game_over')) xml += `<block type="game_over"></block>`;
         xml += `</category>`;
     }
 

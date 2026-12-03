@@ -276,3 +276,111 @@ class PythonStudioAPITests(TestCase):
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.points, 90)  # 30 + 60 = 90
 
+
+class PasswordResetAPITests(TestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from rest_framework.authtoken.models import Token
+
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            username="parent_reset",
+            email="parent_reset@example.com",
+            password="OldPassword123!"
+        )
+        UserProfile.objects.create(user=self.user, role="parent")
+        self.old_token = Token.objects.create(user=self.user)
+
+    def test_password_reset_full_flow(self):
+        from unittest.mock import patch
+        from urllib.parse import urlparse, parse_qs
+        from rest_framework.authtoken.models import Token
+
+        with patch('api.emails._dispatch_email', return_value=True) as mock_dispatch:
+            resp = self.client.post(
+                '/api/auth/password-reset/',
+                {'email': 'parent_reset@example.com'},
+                format='json'
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertTrue(mock_dispatch.called)
+
+            text_body = mock_dispatch.call_args[0][2]
+            reset_line = [line.strip() for line in text_body.splitlines() if '/reset-password?' in line][0]
+            parsed = urlparse(reset_line)
+            params = parse_qs(parsed.query)
+            uid = params['uid'][0]
+            token = params['token'][0]
+
+        # Verify valid token
+        verify_resp = self.client.post(
+            '/api/auth/password-reset/verify/',
+            {'uid': uid, 'token': token},
+            format='json'
+        )
+        self.assertEqual(verify_resp.status_code, 200)
+        self.assertTrue(verify_resp.data['valid'])
+
+        # Mismatched passwords rejected
+        mismatch_resp = self.client.post(
+            '/api/auth/password-reset/confirm/',
+            {
+                'uid': uid,
+                'token': token,
+                'new_password': 'NewSecurePassword123!',
+                'confirm_password': 'DifferentPassword123!'
+            },
+            format='json'
+        )
+        self.assertEqual(mismatch_resp.status_code, 400)
+
+        # Confirm password reset
+        confirm_resp = self.client.post(
+            '/api/auth/password-reset/confirm/',
+            {
+                'uid': uid,
+                'token': token,
+                'new_password': 'NewSecurePassword123!',
+                'confirm_password': 'NewSecurePassword123!'
+            },
+            format='json'
+        )
+        self.assertEqual(confirm_resp.status_code, 200)
+
+        # Old auth token invalidated
+        self.assertFalse(Token.objects.filter(key=self.old_token.key).exists())
+
+        # Can log in with new password
+        login_resp = self.client.post(
+            '/api/auth/login/',
+            {'email': 'parent_reset@example.com', 'password': 'NewSecurePassword123!'},
+            format='json'
+        )
+        self.assertEqual(login_resp.status_code, 200)
+        self.assertIn('token', login_resp.data)
+
+        # Token cannot be reused
+        reuse_resp = self.client.post(
+            '/api/auth/password-reset/verify/',
+            {'uid': uid, 'token': token},
+            format='json'
+        )
+        self.assertEqual(reuse_resp.status_code, 400)
+        self.assertFalse(reuse_resp.data['valid'])
+
+    def test_password_reset_unknown_email_and_invalid_email(self):
+        resp_unknown = self.client.post(
+            '/api/auth/password-reset/',
+            {'email': 'nobody@example.com'},
+            format='json'
+        )
+        self.assertEqual(resp_unknown.status_code, 200)
+
+        resp_invalid = self.client.post(
+            '/api/auth/password-reset/',
+            {'email': 'not-an-email'},
+            format='json'
+        )
+        self.assertEqual(resp_invalid.status_code, 400)
+
+

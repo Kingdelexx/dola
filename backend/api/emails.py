@@ -1013,3 +1013,82 @@ https://dolacode.com.ng
 
     return _dispatch_email(subject, recipients, text_content, html_content)
 
+
+def send_password_reset_email(user, reset_url):
+    """
+    Sends a password reset email with a secure one-time link.
+    """
+    if not user or not getattr(user, 'email', None):
+        return False
+
+    recipients = _normalize_recipients([user.email])
+    if not recipients:
+        return False
+
+    display_name = user.first_name or user.username or "there"
+    subject = "Reset Your DolaCode Password 🔐"
+
+    text_content = f"""
+Hello {display_name},
+
+We received a request to reset the password for your DolaCode account ({user.username}).
+
+Click the link below to choose a new password:
+{reset_url}
+
+This link will expire automatically for your security. If you did not request a password reset, you can safely ignore this email—your password will remain unchanged.
+
+Warm regards,
+The DolaCode Team
+"""
+
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; margin: 0; padding: 24px; color: #f8fafc; }}
+        .container {{ max-width: 580px; margin: 0 auto; background-color: #1e293b; border-radius: 24px; border: 1px solid #334155; padding: 36px 32px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }}
+        .badge {{ display: inline-block; background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); padding: 6px 16px; border-radius: 9999px; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 18px; }}
+        h1 {{ color: #ffffff; font-size: 24px; font-weight: 800; margin: 0 0 14px; line-height: 1.3; }}
+        p {{ font-size: 15px; line-height: 1.6; color: #cbd5e1; margin: 0 0 16px; }}
+        .btn-container {{ text-align: center; margin: 28px 0; }}
+        .btn {{ display: inline-block; background: linear-gradient(135deg, #f59e0b, #ea580c); color: #ffffff; text-decoration: none; padding: 15px 32px; border-radius: 14px; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.35); }}
+        .link-box {{ background-color: #0f172a; border-radius: 12px; border: 1px solid #334155; padding: 12px 14px; font-size: 12px; color: #94a3b8; word-break: break-all; margin-top: 16px; }}
+        .footer {{ border-top: 1px solid #334155; margin-top: 28px; padding-top: 18px; font-size: 12px; color: #64748b; text-align: center; line-height: 1.6; }}
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <span class="badge">🔐 Password Reset</span>
+        <h1>Reset your password, {display_name}</h1>
+        <p>We received a request to reset the password for your DolaCode account (<strong>{user.username}</strong>).</p>
+        <p>Click the button below to set a new password:</p>
+
+        <div class="btn-container">
+          <a href="{reset_url}" class="btn">Reset Password →</a>
+        </div>
+
+        <p style="font-size: 13px; color: #94a3b8;">
+          If the button above doesn&apos;t work, copy and paste this link into your browser:
+        </p>
+        <div class="link-box">{reset_url}</div>
+
+        <p style="font-size: 13px; color: #94a3b8; margin-top: 20px;">
+          If you didn&apos;t request a password reset, you can safely ignore this email—your password will remain unchanged.
+        </p>
+
+        <div class="footer">
+          <p>© 2026 DolaCode Platform. All rights reserved.<br>
+          Questions? Contact us at <a href="mailto:hello@devnaija.com" style="color: #60a5fa;">hello@devnaija.com</a>.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+
+    return _dispatch_email(subject, recipients, text_content, html_content)
+
+

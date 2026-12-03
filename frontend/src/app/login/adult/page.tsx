@@ -18,6 +18,48 @@ export default function AdultSignInPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [resetSuccess, setResetSuccess] = useState('');
+
+  const openForgotModal = () => {
+    setResetEmail(identifier.includes('@') ? identifier.trim() : '');
+    setResetError('');
+    setResetSuccess('');
+    setShowForgotModal(true);
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError('');
+    setResetSuccess('');
+
+    if (!resetEmail.trim()) {
+      setResetError('Please enter your email address.');
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/auth/password-reset/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setResetSuccess(data.message || 'If an account with that email exists, we have sent a password reset link.');
+      } else {
+        setResetError(data.error || 'Could not send reset link. Please try again.');
+      }
+    } catch (err) {
+      console.error('Password reset request error:', err);
+      setResetError('Network connection error. Please try again.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +176,7 @@ export default function AdultSignInPage() {
             </label>
             <button
               type="button"
-              onClick={() => setShowForgotModal(true)}
+              onClick={openForgotModal}
               className="text-xs font-bold text-amber-600 hover:text-amber-700 hover:underline"
             >
               Forgot Password?
@@ -181,24 +223,58 @@ export default function AdultSignInPage() {
               Reset Your Password
             </h3>
             <p className="text-slate-600 text-xs font-medium leading-relaxed mb-4">
-              To keep student data secure, password resets are processed via our verified support channel or registered email.
+              Enter your registered email address and we&apos;ll send you a link to choose a new password.
             </p>
-            <div className="space-y-2 text-left bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-700 mb-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
-                <span>Check your spam/inbox for welcome details</span>
+
+            {resetSuccess ? (
+              <div className="space-y-4">
+                <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-800 text-xs font-bold flex items-start gap-2.5 text-left">
+                  <CheckCircle2 size={16} className="text-emerald-500 shrink-0 mt-0.5" />
+                  <span>{resetSuccess}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase cursor-pointer"
+                >
+                  Back to Sign In
+                </button>
               </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
-                <span>Or message our team at <strong>support@dolacode.com</strong></span>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowForgotModal(false)}
-              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase"
-            >
-              Close
-            </button>
+            ) : (
+              <form onSubmit={handleForgotSubmit} className="space-y-3 text-left">
+                {resetError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border-2 border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2">
+                    <AlertCircle size={15} className="text-rose-500 shrink-0 mt-0.5" />
+                    <span>{resetError}</span>
+                  </div>
+                )}
+                <div className="relative">
+                  <input
+                    type="email"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder="parent@example.com"
+                    className="w-full px-4 py-3 pl-10 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-amber-400 focus:bg-white text-slate-900 font-bold text-sm outline-none transition-all placeholder:text-slate-400 placeholder:font-normal"
+                    autoFocus
+                  />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                </div>
+                <button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_4px_0_#b45309] active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-60 cursor-pointer"
+                >
+                  {resetLoading ? 'Sending Link...' : 'Send Reset Link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs uppercase cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -1,11 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=JetBrains+Mono:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --font-fredoka: 'Fredoka', cursive, sans-serif;
+  --font-fredoka: 'Fredoka', sans-serif;
+  --font-nunito: 'Nunito', sans-serif;
   --font-jetbrains: 'JetBrains Mono', monospace;
+}
+
+.font-heading {
+  font-family: var(--font-fredoka), 'Fredoka', sans-serif;
+}
+.font-body {
+  font-family: var(--font-nunito), 'Nunito', sans-serif;
+}
+.font-code {
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
 }
 
 @theme inline {
@@ -211,4 +222,29 @@ img, svg, video, canvas {
   transform: translateY(1px);
   border-bottom-width: 1.5px;
 }
+
+/* Stage 2 Playful Animations */
+@keyframes stage2-pop-in {
+  0% { opacity: 0; transform: scale(0.92) translateY(6px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes stage2-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes stage2-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2.5deg); }
+}
+.animate-stage2-pop {
+  animation: stage2-pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-stage2-float {
+  animation: stage2-float 3s ease-in-out infinite;
+}
+.animate-stage2-wiggle {
+  animation: stage2-wiggle 1.4s ease-in-out infinite;
+}
+
 

@@ -21,12 +21,16 @@ import {
   Shield,
   Layers,
   ArrowRight,
-  Gauge
+  Gauge,
+  Gamepad2,
+  Trash2,
+  X
 } from 'lucide-react';
 import { playAppSound } from '../app-studio/audioSynth';
 import PythonInstructionPanel, { PythonChallengeData, PYTHON_CLASSES } from './PythonInstructionPanel';
 import PythonWorkspaceToolbar from './PythonWorkspaceToolbar';
 import PythonGameCanvas, { GameAction } from './PythonGameCanvas';
+import PythonGameLabCanvas, { PYTHON_GAME_TEMPLATES } from './PythonGameLabCanvas';
 import PythonTutorialModal from './PythonTutorialModal';
 import PythonShareModal from './PythonShareModal';
 import PythonSavedProjectsModal from './PythonSavedProjectsModal';
@@ -59,6 +63,15 @@ export default function PythonPlayground() {
   const [isRunning, setIsRunning] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
   const [gameResetCount, setGameResetCount] = useState<number>(0);
+  const [isGameMakerMode, setIsGameMakerMode] = useState<boolean>(false);
+  const [gameTemplateId, setGameTemplateId] = useState<string>(PYTHON_GAME_TEMPLATES[0].id);
+  const [gameMakerRunTrigger, setGameMakerRunTrigger] = useState<number>(0);
+  const [gameMakerStopTrigger, setGameMakerStopTrigger] = useState<number>(0);
+  const [pyGameTitle, setPyGameTitle] = useState<string>('My Python Game');
+  const [activePyGameId, setActivePyGameId] = useState<number | string | null>(null);
+  const [showSavedPyGamesModal, setShowSavedPyGamesModal] = useState<boolean>(false);
+  const [savedPyGames, setSavedPyGames] = useState<any[]>([]);
+  const [loadingPyGames, setLoadingPyGames] = useState<boolean>(false);
 
   // UI Modes & Modals
   const [mobileTab, setMobileTab] = useState<'canvas' | 'code' | 'terminal'>('canvas');
@@ -150,9 +163,13 @@ export default function PythonPlayground() {
   }, [challenge, code]);
 
   // -------------------------------------------------------------
-  // Run Code: Parse Python & Start Animation
+  // Run Code: Parse Python & Start Animation (or Game Maker)
   // -------------------------------------------------------------
   const handleRunCode = () => {
+    if (isGameMakerMode) {
+      setGameMakerRunTrigger(prev => prev + 1);
+      return;
+    }
     if (isRunning) return;
 
     addConsoleLog('🚀 Compiling Python program and loading game animation...', 'log');
@@ -208,9 +225,118 @@ export default function PythonPlayground() {
   const handleResetGame = () => {
     setIsRunning(false);
     setActionQueue([]);
-    setGameResetCount(prev => prev + 1);
+    if (isGameMakerMode) {
+      setGameMakerStopTrigger(prev => prev + 1);
+    } else {
+      setGameResetCount(prev => prev + 1);
+    }
     playAppSound('boing');
     addConsoleLog('Game world reset to starting position.', 'log');
+  };
+
+  const handleToggleGameMaker = () => {
+    if (!isGameMakerMode) {
+      const tpl = PYTHON_GAME_TEMPLATES.find(t => t.id === gameTemplateId) || PYTHON_GAME_TEMPLATES[0];
+      setIsGameMakerMode(true);
+      setIsRunning(false);
+      setActivePyGameId(null);
+      setPyGameTitle(tpl.title.replace(/^[^\w]+/, '').trim() || 'My Python Game');
+      setCode(tpl.code);
+      setConsoleLogs([]);
+      addConsoleLog(`Loaded Game Maker template: ${tpl.title}`, 'success');
+    } else {
+      setGameMakerStopTrigger(prev => prev + 1);
+      setIsGameMakerMode(false);
+      setIsRunning(false);
+      fetchChallenge(slug);
+    }
+  };
+
+  const handleSelectGameTemplate = (tplId: string) => {
+    const tpl = PYTHON_GAME_TEMPLATES.find(t => t.id === tplId);
+    if (!tpl) return;
+    setGameMakerStopTrigger(prev => prev + 1);
+    setGameTemplateId(tpl.id);
+    setActivePyGameId(null);
+    setPyGameTitle(tpl.title.replace(/^[^\w]+/, '').trim() || 'My Python Game');
+    setCode(tpl.code);
+    addConsoleLog(`Switched to ${tpl.title}. Click Run Code to play!`, 'log');
+  };
+
+  const getLocalPyGames = () => {
+    try {
+      const raw = localStorage.getItem('dolacode_python_games');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const setLocalPyGames = (games: any[]) => {
+    try {
+      localStorage.setItem('dolacode_python_games', JSON.stringify(games));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleOpenSavedPyGames = async () => {
+    setShowSavedPyGamesModal(true);
+    setLoadingPyGames(true);
+    const localGames = getLocalPyGames();
+    const token = localStorage.getItem('token');
+
+    if (token) {
+      try {
+        const res = await fetch('/api/python/projects/', {
+          headers: { 'Authorization': `Token ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSavedPyGames([...(data.projects || []), ...localGames]);
+          setLoadingPyGames(false);
+          return;
+        }
+      } catch (err) {
+        console.warn('Failed to load server python games:', err);
+      }
+    }
+
+    setSavedPyGames(localGames);
+    setLoadingPyGames(false);
+  };
+
+  const handleLoadSavedPyGame = (proj: any) => {
+    setGameMakerStopTrigger(prev => prev + 1);
+    setActivePyGameId(proj.id);
+    setPyGameTitle(proj.title || 'My Python Game');
+    if (proj.level_id) setGameTemplateId(proj.level_id);
+    setCode(proj.code || '');
+    setShowSavedPyGamesModal(false);
+    addConsoleLog(`Loaded saved game: ${proj.title}`, 'success');
+  };
+
+  const handleDeleteSavedPyGame = async (projId: number | string) => {
+    if (typeof projId === 'string') {
+      const filtered = getLocalPyGames().filter((g: any) => g.id !== projId);
+      setLocalPyGames(filtered);
+      setSavedPyGames(prev => prev.filter(g => g.id !== projId));
+      return;
+    }
+    const token = localStorage.getItem('token');
+    if (token) {
+      try {
+        const res = await fetch(`/api/python/projects/${projId}/`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Token ${token}` },
+        });
+        if (res.ok) {
+          setSavedPyGames(prev => prev.filter(g => g.id !== projId));
+        }
+      } catch (err) {
+        console.error('Failed to delete python game:', err);
+      }
+    }
   };
 
   // -------------------------------------------------------------
@@ -218,6 +344,56 @@ export default function PythonPlayground() {
   // -------------------------------------------------------------
   const handleSaveDraft = async () => {
     setSaveStatus('saving');
+    if (isGameMakerMode) {
+      const body = {
+        title: pyGameTitle.trim() || 'My Python Game',
+        description: 'Python Studio Game Maker project',
+        code,
+        chapter_id: 'game-maker',
+        level_id: gameTemplateId,
+      };
+      const token = localStorage.getItem('token');
+      let savedToServer = false;
+
+      if (token) {
+        try {
+          const isNumericId = typeof activePyGameId === 'number';
+          const url = isNumericId ? `/api/python/projects/${activePyGameId}/` : '/api/python/projects/';
+          const res = await fetch(url, {
+            method: isNumericId ? 'PUT' : 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Token ${token}`,
+            },
+            body: JSON.stringify(body),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.project?.id) setActivePyGameId(data.project.id);
+            savedToServer = true;
+          }
+        } catch (err) {
+          console.warn('Server python game save failed, falling back to localStorage:', err);
+        }
+      }
+
+      if (!savedToServer) {
+        const localGames = getLocalPyGames();
+        const localId = typeof activePyGameId === 'string' ? activePyGameId : `local_py_${Date.now()}`;
+        const record = { id: localId, ...body, updated_at: new Date().toISOString() };
+        const idx = localGames.findIndex((g: any) => g.id === localId);
+        if (idx >= 0) localGames[idx] = record;
+        else localGames.unshift(record);
+        setLocalPyGames(localGames);
+        setActivePyGameId(localId);
+      }
+
+      addConsoleLog(`Saved "${body.title}"!`, 'success');
+      setSaveStatus('saved');
+      setTimeout(() => setSaveStatus('idle'), 2500);
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token');
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -318,12 +494,24 @@ export default function PythonPlayground() {
         {/* ========================================================= */}
         <div className="flex-1 bg-slate-950 flex flex-col items-center justify-center p-3 relative overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800">
           {/* Canvas Sub-Header */}
-          <div className="w-full max-w-[620px] mb-2 flex items-center justify-between px-1">
+          <div className="w-full max-w-[620px] mb-2 flex items-center justify-between px-1 gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
                 <Sparkles size={14} className="text-amber-400 animate-spin" />
-                <span>Live Game Animation Engine</span>
+                <span>{isGameMakerMode ? 'Python Game Maker' : 'Live Game Animation Engine'}</span>
               </span>
+              <button
+                type="button"
+                onClick={handleToggleGameMaker}
+                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all cursor-pointer border ${
+                  isGameMakerMode
+                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    : 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-500'
+                }`}
+              >
+                <Gamepad2 size={13} />
+                <span>{isGameMakerMode ? 'Back to Missions' : '🎮 Game Maker'}</span>
+              </button>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -335,8 +523,8 @@ export default function PythonPlayground() {
                 <HelpCircle size={14} />
               </button>
               <button
-                onClick={() => setShowProjectsModal(true)}
-                title="My Projects"
+                onClick={() => (isGameMakerMode ? handleOpenSavedPyGames() : setShowProjectsModal(true))}
+                title={isGameMakerMode ? 'My Saved Games' : 'My Projects'}
                 className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all border border-slate-700"
               >
                 <FolderOpen size={14} />
@@ -352,18 +540,56 @@ export default function PythonPlayground() {
             </div>
           </div>
 
+          {isGameMakerMode && (
+            <div className="w-full max-w-[620px] mb-2 flex items-center gap-1.5 flex-wrap px-1">
+              <input
+                type="text"
+                value={pyGameTitle}
+                onChange={(e) => setPyGameTitle(e.target.value)}
+                placeholder="Game name..."
+                className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs font-bold outline-none focus:border-purple-400 w-36 sm:w-44"
+              />
+              {PYTHON_GAME_TEMPLATES.map(tpl => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => handleSelectGameTemplate(tpl.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
+                    gameTemplateId === tpl.id
+                      ? 'bg-purple-600 text-white border-purple-400'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                  }`}
+                >
+                  {tpl.title}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Interactive Game Canvas */}
           <div className="w-full max-w-[620px] flex-1 flex items-center justify-center">
-            <PythonGameCanvas
-              key={`${slug}-${gameResetCount}`}
-              scene={challenge?.game_config?.scene || 'island'}
-              gameConfig={challenge?.game_config || {}}
-              actionQueue={actionQueue}
-              isRunning={isRunning}
-              onExecutionComplete={handleExecutionComplete}
-              speed={playbackSpeed}
-              classNum={activeClass.num}
-            />
+            {isGameMakerMode ? (
+              <div className="w-full">
+                <PythonGameLabCanvas
+                  code={code}
+                  runTrigger={gameMakerRunTrigger}
+                  stopTrigger={gameMakerStopTrigger}
+                  onLog={addConsoleLog}
+                  onRunningChange={setIsRunning}
+                />
+              </div>
+            ) : (
+              <PythonGameCanvas
+                key={`${slug}-${gameResetCount}`}
+                scene={challenge?.game_config?.scene || 'island'}
+                gameConfig={challenge?.game_config || {}}
+                actionQueue={actionQueue}
+                isRunning={isRunning}
+                onExecutionComplete={handleExecutionComplete}
+                speed={playbackSpeed}
+                classNum={activeClass.num}
+              />
+            )}
           </div>
         </div>
 
@@ -496,6 +722,62 @@ export default function PythonPlayground() {
           handleSelectMission('class-1-robo-motion');
         }}
       />
+
+      {/* 4. Saved Python Games Modal (Game Maker) */}
+      {showSavedPyGamesModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+          <div className="bg-slate-900 border-2 border-purple-500/50 rounded-3xl w-full max-w-lg max-h-[80vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+            <div className="p-5 bg-gradient-to-r from-purple-900 to-indigo-900 border-b border-slate-800 flex items-center justify-between">
+              <h3 className="text-lg font-black text-white flex items-center gap-2">
+                <FolderOpen size={18} className="text-purple-300" />
+                <span>My Saved Python Games</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowSavedPyGamesModal(false)}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
+              {loadingPyGames ? (
+                <p className="text-sm text-slate-400 text-center py-8 font-bold">Loading your games...</p>
+              ) : savedPyGames.length === 0 ? (
+                <p className="text-sm text-slate-400 text-center py-8 font-bold">No saved Python games yet. Click Save to store your game!</p>
+              ) : (
+                savedPyGames.map((proj) => (
+                  <div key={proj.id} className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-white text-sm truncate">{proj.title}</p>
+                      <p className="text-xs text-slate-400">
+                        {typeof proj.id === 'string' ? 'Saved locally' : 'Saved to cloud'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleLoadSavedPyGame(proj)}
+                        className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold cursor-pointer"
+                      >
+                        Load
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSavedPyGame(proj.id)}
+                        className="p-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 cursor-pointer"
+                        title="Delete game"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
