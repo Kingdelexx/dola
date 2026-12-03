@@ -384,3 +384,51 @@ class PasswordResetAPITests(TestCase):
         self.assertEqual(resp_invalid.status_code, 400)
 
 
+class SecurityHardeningTests(TestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+        self.client = APIClient()
+        self.victim = User.objects.create_user(
+            username="victim_parent",
+            email="victim@example.com",
+            password="VictimPassword123!"
+        )
+        UserProfile.objects.create(user=self.victim, role="parent")
+
+    def test_register_cannot_self_assign_super_admin(self):
+        resp = self.client.post(
+            '/api/auth/register/',
+            {
+                'username': 'attacker',
+                'email': 'attacker@devnaija.com',
+                'password': 'StrongPassword123!',
+                'role': 'super_admin'
+            },
+            format='json'
+        )
+        self.assertEqual(resp.status_code, 201)
+        created = User.objects.get(username='attacker')
+        self.assertFalse(created.is_superuser)
+        self.assertFalse(created.is_staff)
+        self.assertEqual(created.profile.role, 'student')
+
+    def test_google_auth_rejects_raw_email_without_credential(self):
+        resp = self.client.post(
+            '/api/auth/google/',
+            {'email': 'victim@example.com', 'name': 'Attacker'},
+            format='json'
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    def test_claim_parent_account_requires_valid_token(self):
+        resp = self.client.post(
+            '/api/parent/claim-account/',
+            {'email': 'victim@example.com', 'password': 'HackedPassword123!'},
+            format='json'
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.victim.refresh_from_db()
+        self.assertTrue(self.victim.check_password('VictimPassword123!'))
+
+
+

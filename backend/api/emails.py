@@ -79,8 +79,6 @@ def _send_via_brevo(subject, recipients, text_content, html_content, from_email,
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
 
     context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
 
     try:
         with urllib.request.urlopen(req, context=context, timeout=15) as resp:

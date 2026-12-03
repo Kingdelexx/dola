@@ -260,7 +260,9 @@ class UserSerializer(serializers.ModelSerializer):
         school_obj = None
         
         if request and request.data:
-            role = request.data.get('role', 'student')
+            requested_role = request.data.get('role', 'student')
+            allowed_roles = {'student', 'parent', 'teacher', 'school_admin'}
+            role = requested_role if requested_role in allowed_roles else 'student'
             school_code = request.data.get('school_code')
             school_name = request.data.get('school_name')
 
@@ -312,10 +314,6 @@ class UserSerializer(serializers.ModelSerializer):
             first_name=validated_data.get('first_name', ''),
             last_name=validated_data.get('last_name', '')
         )
-        
-        # If superuser or requested super_admin
-        if validated_data.get('email', '').endswith('@devnaija.com'):
-            role = 'super_admin'
 
         age = None
         coding_experience = ''

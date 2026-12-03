@@ -12,6 +12,7 @@ from .permissions import RequiresActiveSubscription, IsFamilyResourceOwner
 
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         serializer = UserSerializer(data=request.data, context={'request': request})
@@ -27,6 +28,7 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -66,6 +68,7 @@ class PasswordResetRequestView(APIView):
     Route: POST /api/auth/password-reset/
     """
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         import os
@@ -137,6 +140,7 @@ class PasswordResetConfirmView(APIView):
     Route: POST /api/auth/password-reset/confirm/
     """
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         from django.contrib.auth.password_validation import validate_password
@@ -182,6 +186,7 @@ class FamilyProfilesView(APIView):
     Route: POST /api/auth/family-profiles/
     """
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         email = request.data.get('email', '').strip().lower()
@@ -259,6 +264,7 @@ class ChildPinLoginView(APIView):
     Route: POST /api/auth/child-pin-login/
     """
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         parent_email = request.data.get('parent_email', '').strip().lower()
@@ -330,12 +336,16 @@ class ChildPinLoginView(APIView):
 
 class GoogleAuthView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
-        credential = request.data.get('credential') or request.data.get('id_token')
-        email = request.data.get('email')
-        name = request.data.get('name') or request.data.get('username')
-        role = request.data.get('role', 'student')
+        import os
+        import httpx
+
+        credential = (request.data.get('credential') or request.data.get('id_token') or '').strip()
+        requested_role = request.data.get('role', 'student')
+        allowed_roles = {'student', 'parent', 'teacher', 'school_admin'}
+        role = requested_role if requested_role in allowed_roles else 'student'
         school_name = request.data.get('school_name')
         school_code = request.data.get('school_code')
 
@@ -348,24 +358,49 @@ class GoogleAuthView(APIView):
                 pass
         coding_experience = request.data.get('coding_experience') or request.data.get('profile', {}).get('coding_experience', '')
 
-        if credential:
-            try:
-                import json, base64
-                parts = credential.split('.')
-                if len(parts) >= 2:
-                    padding = '=' * (4 - len(parts[1]) % 4)
-                    payload_b64 = parts[1] + padding
-                    payload_bytes = base64.b64decode(payload_b64)
-                    payload = json.loads(payload_bytes)
-                    email = payload.get('email') or email
-                    name = payload.get('name') or payload.get('given_name') or name
-            except Exception as e:
-                print("Error decoding Google credential:", e)
+        if not credential:
+            return Response(
+                {"error": "A valid Google ID token credential is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            verify_resp = httpx.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": credential},
+                timeout=8.0,
+            )
+            if verify_resp.status_code != 200:
+                return Response(
+                    {"error": "Invalid or expired Google credential."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            payload = verify_resp.json()
+        except Exception:
+            return Response(
+                {"error": "Unable to verify Google credential."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        expected_client_id = (os.environ.get("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
+        if expected_client_id and payload.get("aud") != expected_client_id:
+            return Response(
+                {"error": "Google credential audience mismatch."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        if payload.get("email_verified") not in (True, "true"):
+            return Response(
+                {"error": "Google account email is not verified."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        email = (payload.get("email") or "").strip().lower()
+        name = payload.get("name") or payload.get("given_name") or ""
 
         if not email:
-            return Response({"error": "Google email or credential is required."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Verified Google email is required."}, status=status.HTTP_400_BAD_REQUEST)
 
-        email = email.strip().lower()
         user = User.objects.filter(email__iexact=email).first()
 
         if not user:
@@ -405,12 +440,6 @@ class GoogleAuthView(APIView):
                     send_school_registration_email(school_obj, email)
                 except Exception as e:
                     print("Error sending google auth registration email:", e)
-
-            if email.endswith('@devnaija.com'):
-                role = 'super_admin'
-                user.is_superuser = True
-                user.is_staff = True
-                user.save()
 
             learning_band = None
             if age and role == 'student':
@@ -2861,30 +2890,45 @@ class ParentDashboardView(APIView):
 
 class ClaimParentAccountView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
-        email = request.data.get('email')
-        password = request.data.get('password')
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
 
-        if not email or not password:
-            return Response({"error": "Email and password required."}, status=status.HTTP_400_BAD_REQUEST)
+        uid = (request.data.get('uid') or '').strip()
+        token = (request.data.get('token') or '').strip()
+        password = request.data.get('password') or ''
+
+        if not uid or not token or not password:
+            return Response(
+                {"error": "A valid claim token (uid, token) and password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = _get_user_from_reset_token(uid, token)
+        if not user:
+            return Response(
+                {"error": "This account claim link is invalid or has expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
-            user = User.objects.get(email__iexact=email.strip())
-            user.set_password(password)
-            user.save()
+            validate_password(password, user=user)
+        except ValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
-            from rest_framework.authtoken.models import Token
-            token, _ = Token.objects.get_or_create(user=user)
+        user.set_password(password)
+        user.save()
+        Token.objects.filter(user=user).delete()
+        auth_token, _ = Token.objects.get_or_create(user=user)
 
-            return Response({
-                "success": True,
-                "message": "Account created successfully!",
-                "token": token.key,
-                "user": UserSerializer(user).data
-            })
-        except User.DoesNotExist:
-            return Response({"error": "No pending parent account found with that email."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            "success": True,
+            "message": "Account claimed successfully!",
+            "token": auth_token.key,
+            "user": UserSerializer(user).data
+        })
 
 
 class LinkChildView(APIView):
@@ -3248,9 +3292,10 @@ class AddSchoolTeacherView(APIView):
         if not school or school.status != 'APPROVED':
             return Response({"error": "Approved school required to add teachers."}, status=status.HTTP_400_BAD_REQUEST)
 
+        from django.utils.crypto import get_random_string
         username = request.data.get('username') or request.data.get('email')
         email = request.data.get('email')
-        password = request.data.get('password', 'Teacher123!')
+        password = request.data.get('password') or get_random_string(16)
 
         if not email:
             return Response({"error": "Teacher email is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -3297,8 +3342,9 @@ class AddSchoolStudentView(APIView):
             username = f"{clean_base}_{counter}"
             counter += 1
 
+        from django.utils.crypto import get_random_string
         email = request.data.get('email') or f"{username.lower()}@student.dolacode.com"
-        password = request.data.get('password', 'Student123!')
+        password = request.data.get('password') or get_random_string(16)
 
         classroom_obj = None
         if classroom_id:
@@ -3336,7 +3382,7 @@ class AddSchoolStudentView(APIView):
                 p_username = p_email.split('@')[0]
                 if User.objects.filter(username=p_username).exists():
                     p_username = f"{p_username}_parent"
-                parent_user = User.objects.create_user(username=p_username, email=p_email, password='Parent123!')
+                parent_user = User.objects.create_user(username=p_username, email=p_email, password=get_random_string(16))
                 UserProfile.objects.create(user=parent_user, role='parent')
             
             ParentChild.objects.get_or_create(parent=parent_user, child=student_user)
@@ -3442,11 +3488,12 @@ class BulkUploadStudentsView(APIView):
                 username = f"{clean_base}_{counter}"
                 counter += 1
 
+            from django.utils.crypto import get_random_string
             email = f"{username.lower()}@student.dolacode.com"
             student_user = User.objects.create_user(
                 username=username,
                 email=email,
-                password='Student123!',
+                password=get_random_string(16),
                 first_name=name.strip()
             )
             
@@ -3474,7 +3521,7 @@ class BulkUploadStudentsView(APIView):
                     p_username = p_email.split('@')[0]
                     if User.objects.filter(username=p_username).exists():
                         p_username = f"{p_username}_parent"
-                    parent_user = User.objects.create_user(username=p_username, email=p_email, password='Parent123!')
+                    parent_user = User.objects.create_user(username=p_username, email=p_email, password=get_random_string(16))
                     UserProfile.objects.create(user=parent_user, role='parent')
 
                 ParentChild.objects.get_or_create(parent=parent_user, child=student_user)
@@ -4504,9 +4551,10 @@ class StudentJoinClassView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        from django.utils.crypto import get_random_string
         code = request.data.get('class_code', '').strip()
         student_name = request.data.get('student_name') or request.data.get('username') or request.data.get('name')
-        password = request.data.get('password', 'Student123!')
+        password = request.data.get('password') or get_random_string(16)
         age = request.data.get('age')
         gender = request.data.get('gender')
 
