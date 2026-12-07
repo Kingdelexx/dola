@@ -260,8 +260,8 @@ export default function Home() {
 
       {/* Hero Section */}
       <main className="relative z-10 flex flex-col items-center justify-center pt-12 pb-20 px-6">
-        <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 text-center lg:text-left space-y-6">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+          <div className="text-center lg:text-left space-y-6">
             <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md border-2 border-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-black text-purple-900 shadow-sm">
               <Sparkles size={16} className="text-amber-500" />
               <span>For parents raising future-ready children</span>
@@ -291,16 +291,12 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative flex justify-center items-center">
-            <div className="w-full max-w-[310px] aspect-[9/16] rounded-[2.5rem] border-[6px] border-white bg-slate-950 shadow-[0_25px_60px_-15px_rgba(124,58,237,0.35)] overflow-hidden relative">
-              <iframe
-                src="https://www.youtube.com/embed/N0TvIyQ9Nv8"
-                title="DolaCode Parent Intro Video"
-                className="w-full h-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            </div>
+          <div className="relative flex justify-center items-center h-[400px] lg:h-[500px]">
+            <img
+              src="/kids_coding_hero.png"
+              alt="Kids Coding"
+              className="w-full max-w-[500px] animate__animated animate__zoomIn drop-shadow-[0_20px_50px_rgba(236,72,153,0.3)] rounded-[3rem] border-[6px] border-white rotate-2 hover:rotate-0 transition-transform duration-500"
+            />
           </div>
         </div>
       </main>
@@ -390,6 +386,44 @@ export default function Home() {
                 </div>
               </Link>
             ))}
+          </div>
+
+          {/* Video Showcase before Why kids love Dolacode */}
+          <div className="mb-20 bg-gradient-to-br from-purple-50 via-pink-50 to-sky-50 rounded-[2.5rem] border-4 border-purple-200/80 p-6 sm:p-10 shadow-xl">
+            <div className="grid lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 text-center lg:text-left space-y-4">
+                <div className="inline-flex items-center gap-2 bg-white px-4 py-1.5 rounded-full text-xs font-black text-purple-800 border border-purple-200 shadow-xs">
+                  <Play size={14} className="text-pink-500 fill-pink-500" />
+                  <span>See DolaCode in Action</span>
+                </div>
+                <h3 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
+                  Watch How Play Turns Into Real Skills
+                </h3>
+                <p className="text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                  Take a quick look at how children explore maths, coding, and creative problem-solving in a safe, parent-managed space.
+                </p>
+                <div className="pt-2">
+                  <Link
+                    href={user ? "/dashboard" : "/signup"}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-sm shadow-md hover:scale-105 transition-transform"
+                  >
+                    <span>{user ? "Go to Dashboard" : "Get Started with DolaCode"}</span>
+                    <ArrowRight size={16} />
+                  </Link>
+                </div>
+              </div>
+              <div className="lg:col-span-5 flex justify-center">
+                <div className="w-full max-w-[280px] aspect-[9/16] rounded-[2rem] border-[6px] border-white bg-slate-950 shadow-2xl overflow-hidden">
+                  <iframe
+                    src="https://www.youtube.com/embed/N0TvIyQ9Nv8"
+                    title="DolaCode Parent Intro Video"
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="text-center mb-12 sm:mb-16 space-y-6">
