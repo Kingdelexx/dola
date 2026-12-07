@@ -259,43 +259,139 @@ export default function Home() {
       </nav>
 
       {/* Hero Section */}
-      <main className="relative z-10 flex flex-col items-center justify-center pt-14 pb-28 px-6">
-        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
-          <div className="text-center lg:text-left space-y-6">
-            <div className="inline-flex items-center gap-2 bg-white/90 backdrop-blur-md border-2 border-white px-4 py-1.5 rounded-full text-xs font-black text-purple-900 shadow-sm">
-              <Sparkles size={16} className="text-amber-500 animate-spin" />
-              <span>Ages 5–16 &bull; STEM, Coding &amp; Financial Literacy</span>
+      <main className="relative z-10 flex flex-col items-center justify-center pt-12 pb-20 px-6">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 text-center lg:text-left space-y-6">
+            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md border-2 border-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-black text-purple-900 shadow-sm">
+              <Sparkles size={16} className="text-amber-500" />
+              <span>For parents raising future-ready children</span>
             </div>
-            <h1 ref={titleRef} className="text-5xl lg:text-7xl font-black leading-[1.1] text-slate-800 drop-shadow-sm">
-              Code your own <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-pink-500">Games</span> and <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-500 to-emerald-500">Adventures!</span>
+            <h1 ref={titleRef} className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.12] text-slate-900 drop-shadow-sm">
+              Your Child Loves Games.{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500">
+                What If Those Games Could Build Their Future?
+              </span>
             </h1>
-            <p ref={subtitleRef} className="text-lg sm:text-xl text-slate-600 max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
-              Join the next generation of young tech creators! Master playful numeracy, visual block coding, web app creation, real Python, and our all-new <strong>Financial Literacy Game</strong>.
+            <p ref={subtitleRef} className="text-lg sm:text-xl text-slate-700 max-w-2xl mx-auto lg:mx-0 font-medium leading-relaxed">
+              Turn screen time into learning time with fun, interactive adventures in maths, coding, creativity and money skills — designed for children to learn at their own pace.
             </p>
-            <div ref={buttonsRef} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-              <Link href={user ? "/dashboard" : "/signup"} className="group relative px-8 py-4 bg-gradient-to-r from-pink-500 to-purple-500 rounded-full font-black text-lg text-white shadow-[0_8px_0_#c026d3] hover:translate-y-[-2px] hover:shadow-[0_10px_0_#c026d3] active:translate-y-[6px] active:shadow-[0_2px_0_#c026d3] transition-all w-full sm:w-auto text-center flex items-center justify-center gap-2.5 cursor-pointer">
-                <Gamepad2 size={24} className="group-hover:rotate-12 transition-transform" />
-                <span>{user ? "Go to Dashboard" : "Start Playing Free"}</span>
-              </Link>
-              <Link href="/dolamoney" className="px-7 py-4 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 rounded-full font-black text-base shadow-[0_6px_0_#d97706] hover:translate-y-[-2px] active:translate-y-[4px] active:shadow-none transition-all w-full sm:w-auto text-center flex items-center justify-center gap-2 border-2 border-white cursor-pointer">
-                <Coins size={20} className="text-slate-900" />
-                <span>Financial Literacy Game 🪙</span>
-              </Link>
+            <div ref={buttonsRef} className="space-y-3 pt-2">
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                <Link
+                  href={user ? "/dashboard" : "/signup"}
+                  className="group relative px-8 py-4 bg-gradient-to-r from-pink-500 to-purple-600 rounded-full font-black text-lg text-white shadow-[0_8px_0_#9333ea] hover:translate-y-[-2px] hover:shadow-[0_10px_0_#9333ea] active:translate-y-[6px] active:shadow-[0_2px_0_#9333ea] transition-all w-full sm:w-auto text-center flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <Rocket size={22} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  <span>{user ? "Go to Dashboard" : "Get Started with DolaCode"}</span>
+                </Link>
+              </div>
+              <p className="text-xs sm:text-sm font-bold text-slate-600 tracking-wide">
+                Simple registration &bull; Parent-managed account &bull; No child email needed
+              </p>
             </div>
           </div>
-          <div className="relative flex justify-center items-center h-[400px] lg:h-[500px]">
-            <img
-              src="/kids_coding_hero.png"
-              alt="Kids Coding"
-              className="w-full max-w-[500px] animate__animated animate__zoomIn drop-shadow-[0_20px_50px_rgba(236,72,153,0.3)] rounded-[3rem] border-[6px] border-white rotate-2 hover:rotate-0 transition-transform duration-500"
-            />
+
+          <div className="lg:col-span-5 relative flex justify-center items-center">
+            <div className="w-full max-w-[310px] aspect-[9/16] rounded-[2.5rem] border-[6px] border-white bg-slate-950 shadow-[0_25px_60px_-15px_rgba(124,58,237,0.35)] overflow-hidden relative">
+              <iframe
+                src="https://www.youtube.com/embed/N0TvIyQ9Nv8"
+                title="DolaCode Parent Intro Video"
+                className="w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
           </div>
         </div>
       </main>
 
-      {/* Features Section - Gamified Cards */}
-      <section className="relative z-20 pt-20 pb-32 bg-white rounded-t-[3rem] lg:rounded-t-[5rem] px-4 sm:px-6 border-t-[8px] border-sky-200" ref={featuresRef}>
-        <div className="max-w-7xl mx-auto">
+      {/* Does This Sound Like Your Child? */}
+      <section className="relative z-20 pt-16 pb-20 bg-white rounded-t-[3rem] lg:rounded-t-[5rem] px-4 sm:px-6 border-t-[8px] border-sky-200" ref={featuresRef}>
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-12 space-y-3">
+            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
+              Does This Sound Like <span className="text-pink-500">Your Child?</span>
+            </h2>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
+            <div className="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-[2rem] p-6 border-4 border-purple-200 shadow-md hover:-translate-y-1.5 transition-all">
+              <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl mb-4 border-2 border-purple-100">
+                🎮
+              </div>
+              <h3 className="text-xl font-black text-slate-900 mb-2">Loves playing games</h3>
+              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                Give their curiosity a creative direction.
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-br from-sky-50 to-cyan-50 rounded-[2rem] p-6 border-4 border-sky-200 shadow-md hover:-translate-y-1.5 transition-all">
+              <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl mb-4 border-2 border-sky-100">
+                🔢
+              </div>
+              <h3 className="text-xl font-black text-slate-900 mb-2">Struggles with maths</h3>
+              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                Make difficult ideas easier through visual play.
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-[2rem] p-6 border-4 border-amber-200 shadow-md hover:-translate-y-1.5 transition-all">
+              <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl mb-4 border-2 border-amber-100">
+                🚀
+              </div>
+              <h3 className="text-xl font-black text-slate-900 mb-2">Already doing well</h3>
+              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                Challenge them to think, design and build.
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-[2rem] p-6 border-4 border-emerald-200 shadow-md hover:-translate-y-1.5 transition-all">
+              <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl mb-4 border-2 border-emerald-100">
+                📱
+              </div>
+              <h3 className="text-xl font-black text-slate-900 mb-2">Always on a screen</h3>
+              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                Turn some screen time into purposeful learning.
+              </p>
+            </div>
+          </div>
+
+          {/* Learning That Feels Like Play */}
+          <div className="text-center mb-10 space-y-3">
+            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
+              Learning That Feels Like <span className="text-purple-600">Play</span>
+            </h2>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-20">
+            {[
+              { emoji: '🎲', title: 'Maths & Numeracy', href: '/stage1', border: 'border-indigo-200 hover:border-indigo-400', bg: 'from-indigo-50 to-purple-50', desc: 'Visual puzzles and interactive missions that build number confidence.' },
+              { emoji: '🤖', title: 'Block Coding', href: '/stage2', border: 'border-pink-200 hover:border-pink-400', bg: 'from-pink-50 to-rose-50', desc: 'Snap colourful blocks together to master logic, loops, and game rules.' },
+              { emoji: '🐍', title: 'Python Quest', href: '/python-studio', border: 'border-amber-200 hover:border-amber-400', bg: 'from-amber-50 to-yellow-50', desc: 'Step into real typed Python coding through story-driven adventures.' },
+              { emoji: '🌐', title: 'Web Development', href: '/web-studio', border: 'border-sky-200 hover:border-sky-400', bg: 'from-sky-50 to-cyan-50', desc: 'Design and build real web pages with HTML, CSS, and JavaScript.' },
+              { emoji: '📱', title: 'App Creation', href: '/app-studio', border: 'border-purple-200 hover:border-purple-400', bg: 'from-purple-50 to-fuchsia-50', desc: 'Create interactive mobile apps with buttons, quizzes, and trackers.' },
+              { emoji: '💰', title: 'Financial Literacy', href: '/dolamoney', border: 'border-emerald-200 hover:border-emerald-400', bg: 'from-emerald-50 to-teal-50', desc: 'Learn saving, budgeting, smart spending, and money skills in Naira (₦).' },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                href={item.href}
+                className={`group bg-gradient-to-br ${item.bg} rounded-[2rem] p-6 border-4 ${item.border} shadow-md hover:-translate-y-1.5 transition-all flex flex-col justify-between`}
+              >
+                <div>
+                  <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl mb-4 border-2 border-white group-hover:scale-110 transition-transform">
+                    {item.emoji}
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 mb-2">{item.title}</h3>
+                  <p className="text-sm font-semibold text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+                <div className="pt-4 mt-4 border-t border-slate-200/70 flex items-center justify-between text-xs font-black text-slate-700 group-hover:text-purple-700">
+                  <span>Explore {item.title}</span>
+                  <ChevronRight size={16} />
+                </div>
+              </Link>
+            ))}
+          </div>
+
           <div className="text-center mb-12 sm:mb-16 space-y-6">
             <div className="inline-block bg-yellow-100 text-yellow-700 px-4 py-2 rounded-full font-bold mb-2 shadow-xs">
               <Trophy size={20} className="inline mr-2 -mt-1" /> Level Up Your Skills
@@ -335,117 +431,6 @@ export default function Home() {
                 <p>
                   Users sign in to Dolacode using Google OAuth to securely authenticate, create student or educator profiles, save coding stage progress, store project workspace files, and link parent/teacher progress monitoring dashboards.
                 </p>
-              </div>
-            </div>
-          </div>
-          {/* 5 Core Coding Worlds */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-            {/* World 1 */}
-            <div className="feature-card bg-white rounded-[2rem] p-6 border-4 border-indigo-200 hover:border-indigo-400 shadow-[0_15px_30px_-5px_rgba(99,102,241,0.15)] hover:shadow-[0_20px_40px_-5px_rgba(99,102,241,0.3)] transition-all duration-300 transform hover:-translate-y-4 group cursor-pointer flex flex-col justify-between">
-              <div>
-                <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-indigo-200 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 border-4 border-white text-white">
-                  <Brain size={32} />
-                </div>
-                <div className="inline-block bg-indigo-50 text-indigo-700 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2">
-                  14 Parts &bull; 6 Games
-                </div>
-                <h3 className="text-xl font-black mb-2 text-slate-800 group-hover:text-indigo-600 transition-colors">1. DolaCode Numeracy</h3>
-                <p className="text-slate-600 leading-relaxed font-semibold text-xs">
-                  Maths &amp; computational readiness. 14 progressive chapters covering number sense, operations, spatial grids, fractions, and 6 standalone interactive games!
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-600">
-                <span>Playful Foundation</span>
-                <ChevronRight size={16} />
-              </div>
-            </div>
-
-            {/* World 2 */}
-            <div className="feature-card bg-white rounded-[2rem] p-6 border-4 border-pink-200 hover:border-pink-400 shadow-[0_15px_30px_-5px_rgba(236,72,153,0.15)] hover:shadow-[0_20px_40px_-5px_rgba(236,72,153,0.3)] transition-all duration-300 transform hover:-translate-y-4 group cursor-pointer flex flex-col justify-between">
-              <div>
-                <div className="w-16 h-16 bg-gradient-to-br from-pink-400 to-rose-500 rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-pink-200 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300 border-4 border-white text-white animate-pulse">
-                  <Blocks size={32} />
-                </div>
-                <div className="inline-block bg-pink-50 text-pink-700 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2">
-                  Visual Logic
-                </div>
-                <h3 className="text-xl font-black mb-2 text-slate-800 group-hover:text-pink-600 transition-colors">2. Visual Block Coding</h3>
-                <p className="text-slate-600 leading-relaxed font-semibold text-xs">
-                  Snap colorful Blockly blocks together like digital Legos! Master sequencing, repeat loops, variables, and conditional IF/THEN rules without typing mistakes.
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-pink-600">
-                <span>Game Logic</span>
-                <ChevronRight size={16} />
-              </div>
-            </div>
-
-            {/* World 3 */}
-            <div className="feature-card bg-white rounded-[2rem] p-6 border-4 border-amber-200 hover:border-amber-400 shadow-[0_15px_30px_-5px_rgba(255,152,0,0.15)] hover:shadow-[0_20px_40px_-5px_rgba(255,152,0,0.3)] transition-all duration-300 transform hover:-translate-y-4 group cursor-pointer flex flex-col justify-between">
-              <div>
-                <div className="w-16 h-16 bg-[#FF9800] rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-amber-200 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300 border-4 border-white text-white">
-                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M4 17C4 17 8 20 14 18C20 16 21 9 21 9C21 9 18 11 14 11C10 11 6 8 4 17Z"
-                      fill="#FFF59D"
-                      stroke="#FFFFFF"
-                      strokeWidth="1.8"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="20" cy="9" r="1.5" fill="#5D4037" />
-                  </svg>
-                </div>
-                <div className="inline-block bg-amber-50 text-amber-700 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2">
-                  5 Jungle Levels
-                </div>
-                <h3 className="text-xl font-black mb-2 text-slate-800 group-hover:text-amber-600 transition-colors">3. Banana Tales Python</h3>
-                <p className="text-slate-600 leading-relaxed font-semibold text-xs">
-                  Storybook Python adventure! Write typed Python to control a cute monkey character across 5 jungle levels: First Steps, Forest Bend, River Crossing, Loop Island, and Grand Archipelago!
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-600">
-                <span>Play Banana Tales</span>
-                <ChevronRight size={16} />
-              </div>
-            </div>
-
-            {/* World 4 */}
-            <div className="feature-card bg-white rounded-[2rem] p-6 border-4 border-amber-200 hover:border-amber-400 shadow-[0_15px_30px_-5px_rgba(245,158,11,0.15)] hover:shadow-[0_20px_40px_-5px_rgba(245,158,11,0.3)] transition-all duration-300 transform hover:-translate-y-4 group cursor-pointer flex flex-col justify-between">
-              <div>
-                <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-amber-200 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 border-4 border-white text-white">
-                  <span className="text-2xl">🌐</span>
-                </div>
-                <div className="inline-block bg-amber-50 text-amber-700 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2">
-                  5 Web Classes
-                </div>
-                <h3 className="text-xl font-black mb-2 text-slate-800 group-hover:text-amber-600 transition-colors">4. Web Dev Studio</h3>
-                <p className="text-slate-600 leading-relaxed font-semibold text-xs">
-                  Master HTML, CSS &amp; JavaScript! Drag headings &amp; images, style colour magic, build interactive buttons, and create your own online store with Nigerian Naira (₦)!
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-600">
-                <span>Web Creators</span>
-                <ChevronRight size={16} />
-              </div>
-            </div>
-
-            {/* World 5 */}
-            <div className="feature-card bg-white rounded-[2rem] p-6 border-4 border-purple-300 hover:border-purple-500 shadow-[0_15px_30px_-5px_rgba(168,85,247,0.15)] hover:shadow-[0_20px_40px_-5px_rgba(168,85,247,0.3)] transition-all duration-300 transform hover:-translate-y-4 group cursor-pointer flex flex-col justify-between">
-              <div>
-                <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-purple-200 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 border-4 border-white text-white">
-                  <span className="text-2xl">📱</span>
-                </div>
-                <div className="inline-block bg-purple-50 text-purple-700 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2">
-                  5 App Classes
-                </div>
-                <h3 className="text-xl font-black mb-2 text-slate-800 group-hover:text-purple-600 transition-colors">5. App Dev Studio</h3>
-                <p className="text-slate-600 leading-relaxed font-semibold text-xs">
-                  Build mobile phone apps! Drag UI components, connect magic events, care for a smart virtual pet, build quizzes, and invent useful savings trackers in Naira (₦)!
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-purple-600">
-                <span>Mobile Inventors</span>
-                <ChevronRight size={16} />
               </div>
             </div>
           </div>
@@ -737,10 +722,6 @@ export default function Home() {
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-tight">
               Loved by <span className="text-pink-500">Kids</span>, Trusted by <span className="text-purple-600">Parents</span> &amp; <span className="text-emerald-600">Teachers</span>
             </h2>
-
-            <p className="text-lg sm:text-xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed">
-              Discover how over 5,000+ young learners across Nigeria and worldwide are transforming screen time into creative superpowers.
-            </p>
 
             {/* Interactive Category Filter Pills */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
