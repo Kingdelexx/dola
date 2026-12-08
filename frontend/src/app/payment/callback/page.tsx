@@ -72,7 +72,7 @@ function PaymentCallbackContent() {
             if (data.amount !== undefined && data.amount !== null) {
               eventParams.value = Number(data.amount);
             }
-            trackMetaEvent('Subscribe', eventParams);
+            trackMetaEvent('Subscribe', eventParams, `sub_${reference}`);
             localStorage.setItem(trackedKey, '1');
           }
         } else {

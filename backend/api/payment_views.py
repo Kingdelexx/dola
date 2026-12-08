@@ -234,6 +234,8 @@ class VerifyPaymentView(APIView):
                 "reference": reference,
                 "status": "success",
                 "plan_name": sub.plan.plan_name if (sub and sub.plan) else "Family Subscription",
+                "amount": float(payment.amount),
+                "currency": payment.currency or "NGN",
                 "current_period_end": sub.current_period_end.isoformat() if (sub and sub.current_period_end) else None
             }, status=status.HTTP_200_OK)
 
@@ -333,6 +335,8 @@ class VerifyPaymentView(APIView):
             "reference": reference,
             "status": "success",
             "plan_name": plan.plan_name if plan else "Family Subscription",
+            "amount": float(payment.amount),
+            "currency": payment.currency or "NGN",
             "current_period_end": sub.current_period_end.isoformat() if sub.current_period_end else None
         }, status=status.HTTP_200_OK)
 
@@ -383,6 +387,17 @@ def notify_parent_payment_success(parent, subscription, payment=None, tx_data=No
         logger.info(f"Payment success confirmation email dispatched to parent {parent.email} for reference {reference}")
     except Exception as e:
         logger.error(f"Error sending payment success email to {parent.email}: {e}")
+
+    try:
+        from .meta_capi import send_meta_subscribe_event
+        send_meta_subscribe_event(
+            parent=parent,
+            subscription=subscription,
+            payment=payment,
+            reference=reference,
+        )
+    except Exception as e:
+        logger.warning(f"Error dispatching Meta CAPI Subscribe event for reference {reference}: {e}")
 
 
 def notify_parent_renewal_success(parent, subscription, amount_paid, next_billing_date):

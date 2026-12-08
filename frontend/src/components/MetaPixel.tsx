@@ -13,10 +13,14 @@ declare global {
   }
 }
 
-export function trackMetaEvent(eventName: string, params?: Record<string, unknown>) {
+export function trackMetaEvent(eventName: string, params?: Record<string, unknown>, eventId?: string) {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
-  if (params) {
+  if (params && eventId) {
+    window.fbq('track', eventName, params, { eventID: eventId });
+  } else if (params) {
     window.fbq('track', eventName, params);
+  } else if (eventId) {
+    window.fbq('track', eventName, {}, { eventID: eventId });
   } else {
     window.fbq('track', eventName);
   }

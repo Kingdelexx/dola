@@ -174,6 +174,8 @@ dotenv.load_dotenv()
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+META_PIXEL_ID = (os.environ.get("META_PIXEL_ID") or "1158453046588730").strip()
+META_CAPI_ACCESS_TOKEN = (os.environ.get("META_CAPI_ACCESS_TOKEN") or "").strip()
 
 # Paystack Configuration
 PAYSTACK_SECRET_KEY = (os.environ.get("PAYSTACK_SECRET_KEY") or "").strip()

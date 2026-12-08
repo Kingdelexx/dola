@@ -431,4 +431,44 @@ class SecurityHardeningTests(TestCase):
         self.assertTrue(self.victim.check_password('VictimPassword123!'))
 
 
+class MetaCAPITests(TestCase):
+    def test_send_meta_subscribe_event_hashes_user_data_and_dedups_event_id(self):
+        from unittest.mock import patch, MagicMock
+        from types import SimpleNamespace
+        import hashlib
+        from django.test import override_settings
+        from api.meta_capi import send_meta_subscribe_event
+
+        parent = User.objects.create_user(
+            username="meta_parent",
+            email="MetaParent@Example.com",
+            first_name="Ada",
+            last_name="Okafor",
+            password="StrongPassword123!"
+        )
+        payment = SimpleNamespace(payment_reference="REF12345", amount=10000, currency="NGN")
+        subscription = SimpleNamespace(plan=SimpleNamespace(plan_name="Monthly Family", amount=10000))
+
+        mock_resp = MagicMock(status_code=200, text='{"events_received": 1}')
+        mock_client = MagicMock()
+        mock_client.__enter__.return_value = mock_client
+        mock_client.post.return_value = mock_resp
+
+        with override_settings(META_PIXEL_ID="1158453046588730", META_CAPI_ACCESS_TOKEN="test-token"):
+            with patch("api.meta_capi.httpx.Client", return_value=mock_client):
+                ok = send_meta_subscribe_event(parent, subscription=subscription, payment=payment, reference="REF12345")
+
+        self.assertTrue(ok)
+        self.assertTrue(mock_client.post.called)
+        _, kwargs = mock_client.post.call_args
+        event = kwargs["json"]["data"][0]
+        self.assertEqual(event["event_name"], "Subscribe")
+        self.assertEqual(event["event_id"], "sub_REF12345")
+        self.assertEqual(event["custom_data"]["currency"], "NGN")
+        self.assertEqual(event["custom_data"]["value"], 10000.0)
+        expected_email_hash = hashlib.sha256(b"metaparent@example.com").hexdigest()
+        self.assertEqual(event["user_data"]["em"][0], expected_email_hash)
+
+
+
 
