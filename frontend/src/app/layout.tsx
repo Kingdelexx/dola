@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import RocketCursor from "@/components/RocketCursor";
+import MetaPixel, { META_PIXEL_ID } from "@/components/MetaPixel";
 import { AuthProvider } from "@/context/AuthContext";
 
 const geistSans = Geist({
@@ -57,6 +58,17 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        <MetaPixel />
+        <noscript>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            height="1"
+            width="1"
+            style={{ display: "none" }}
+            src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
+            alt=""
+          />
+        </noscript>
         <Script 
           src="https://cdn.jsdelivr.net/pyodide/v0.26.0/full/pyodide.js" 
           strategy="lazyOnload"

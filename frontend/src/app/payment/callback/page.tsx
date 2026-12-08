@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { trackMetaEvent } from '@/components/MetaPixel';
 import {
   CheckCircle2, XCircle, AlertTriangle, Loader2, Sparkles,
   ArrowRight, ShieldCheck, RefreshCw, LayoutDashboard, Rocket
@@ -61,6 +62,19 @@ function PaymentCallbackContent() {
           setPlanName(data.plan_name || 'Family Subscription');
           setPeriodEnd(data.current_period_end || null);
           setAlreadyProcessed(Boolean(data.already_processed));
+
+          const trackedKey = `meta_sub_tracked_${reference}`;
+          if (typeof window !== 'undefined' && !localStorage.getItem(trackedKey)) {
+            const eventParams: Record<string, unknown> = {
+              content_name: data.plan_name || 'Family Subscription',
+              currency: data.currency || 'NGN',
+            };
+            if (data.amount !== undefined && data.amount !== null) {
+              eventParams.value = Number(data.amount);
+            }
+            trackMetaEvent('Subscribe', eventParams);
+            localStorage.setItem(trackedKey, '1');
+          }
         } else {
           setVerificationState('failed');
           const errMsg = data.error || data.message || 'Payment could not be verified by the gateway.';
