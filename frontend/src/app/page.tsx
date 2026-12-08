@@ -123,7 +123,6 @@ export default function Home() {
   const buttonsRef = useRef(null);
   const featuresRef = useRef(null);
   const shapesRef = useRef(null);
-  const demoRef = useRef(null);
 
   const ctaButtonRef = useRef(null);
 
@@ -149,21 +148,6 @@ export default function Home() {
       gsap.from(titleRef.current, { y: 60, opacity: 0, duration: 1.2, ease: "bounce.out", delay: 0.2 });
       gsap.from(subtitleRef.current, { y: 40, opacity: 0, duration: 1, ease: "power3.out", delay: 0.4 });
       gsap.from(buttonsRef.current, { scale: 0.5, opacity: 0, duration: 1, ease: "elastic.out(1, 0.5)", delay: 0.6 });
-
-      // Demo Loop (More energetic)
-      const demoTl = gsap.timeline({ repeat: -1 });
-      demoTl.to(".demo-sprite", { x: 180, duration: 1.2, ease: "power2.inOut" })
-        .to(".demo-sprite", { y: -80, duration: 0.4, ease: "power1.out" })
-        .to(".demo-sprite", { y: 0, duration: 0.6, ease: "bounce.out" })
-        .to(".demo-sprite", { x: 0, duration: 1.2, ease: "power2.inOut", delay: 0.5 })
-        .to(".demo-sprite", { rotation: 360, duration: 0.8, ease: "back.out(1.5)" }, "-=1.2");
-
-      const codeTl = gsap.timeline({ repeat: -1 });
-      codeTl.fromTo(".fake-block-1", { x: -50, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(2)" })
-        .fromTo(".fake-block-2", { x: -50, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(2)" }, "+=0.3")
-        .to(".fake-block-1, .fake-block-2", { opacity: 0, delay: 2.5 });
-
-
 
       // CTA Wiggle
       gsap.to(ctaButtonRef.current, {
@@ -676,55 +660,6 @@ export default function Home() {
                 <span className="text-[11px] text-emerald-200 font-semibold text-center">
                   Includes Virtual Wallet, Badges &amp; Streaks
                 </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Demo Section - Playful Interface Preview */}
-      <section className="relative z-10 py-32 bg-sky-400 px-6 overflow-hidden" ref={demoRef}>
-        {/* Animated clouds for background */}
-        <Cloud className="absolute top-10 left-10 text-white/30" size={150} />
-        <Cloud className="absolute bottom-10 right-10 text-white/30" size={200} />
-
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="text-center mb-16 space-y-4">
-            <h2 className="text-4xl lg:text-6xl font-black text-white drop-shadow-md">See it in <span className="text-yellow-300">Action!</span></h2>
-          </div>
-
-          <div className="relative mx-auto max-w-5xl bg-white rounded-[2.5rem] border-8 border-white shadow-[0_0_0_8px_rgba(255,255,255,0.2)] overflow-hidden flex flex-col md:flex-row h-[450px]">
-            {/* Editor Side */}
-            <div className="w-full md:w-1/2 bg-slate-50 border-r-4 border-slate-200 p-8 flex flex-col gap-5 relative overflow-hidden">
-              <div className="flex gap-3 mb-2">
-                <div className="w-4 h-4 rounded-full bg-red-400"></div>
-                <div className="w-4 h-4 rounded-full bg-yellow-400"></div>
-                <div className="w-4 h-4 rounded-full bg-green-400"></div>
-              </div>
-              <div className="fake-block-1 bg-sky-500 text-white font-bold text-lg p-4 rounded-xl w-[85%] shadow-[0_4px_0_#0284c7] border-2 border-sky-600 flex items-center gap-3">
-                <Play size={24} className="fill-white" /> When Green Flag Clicked
-              </div>
-              <div className="fake-block-2 bg-orange-400 text-white font-bold text-lg p-4 rounded-xl w-[75%] ml-8 shadow-[0_4px_0_#c2410c] border-2 border-orange-500 flex items-center gap-3 relative">
-                <div className="absolute -top-4 left-4 w-4 h-6 bg-orange-500"></div>
-                Move <span className="bg-white text-orange-500 px-3 py-1 rounded-full text-sm">10</span> Steps
-              </div>
-              <div className="bg-purple-500 text-white font-bold text-lg p-4 rounded-xl w-[65%] ml-8 shadow-[0_4px_0_#7e22ce] border-2 border-purple-600 opacity-60 flex items-center gap-3 relative">
-                <div className="absolute -top-4 left-4 w-4 h-6 bg-purple-600"></div>
-                Jump <span className="bg-white text-purple-500 px-3 py-1 rounded-full text-sm">High</span>
-              </div>
-            </div>
-            {/* Stage Side */}
-            <div className="w-full md:w-1/2 bg-gradient-to-b from-sky-200 to-sky-300 relative overflow-hidden flex items-center justify-center border-t-4 md:border-t-0 border-slate-200">
-              <div className="absolute bottom-0 left-0 w-full h-[40%] bg-emerald-400 border-t-8 border-emerald-500 rounded-t-[100%]"></div>
-              <div className="demo-sprite relative z-10 text-slate-800 flex flex-col items-center">
-                <div className="bg-white p-4 rounded-full shadow-xl border-4 border-pink-400">
-                  <Ghost size={80} className="text-pink-500 fill-pink-200" />
-                </div>
-                <div className="w-16 h-4 bg-black/10 rounded-[100%] mt-4"></div>
-              </div>
-              <div className="absolute top-6 right-6 bg-white p-3 rounded-2xl shadow-lg border-4 border-yellow-300 flex items-center gap-3 rotate-3">
-                <Star size={28} className="text-yellow-400 fill-yellow-400" />
-                <span className="font-black text-xl text-slate-800">100</span>
               </div>
             </div>
           </div>
